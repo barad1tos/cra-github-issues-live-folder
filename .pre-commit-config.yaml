@@ -4,7 +4,9 @@ repos:
   - repo: builtin
     hooks:
       - id: trailing-whitespace
+        stage_fixed: true
       - id: end-of-file-fixer
+        stage_fixed: true
       - id: check-yaml
       - id: check-json
       - id: check-xml
