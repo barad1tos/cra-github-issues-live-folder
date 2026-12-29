@@ -1,21 +1,29 @@
+# Shared groups follow the dotfiles prek catalog.
+minimum_prek_version: "0.6.2"
 default_stages: [pre-commit, manual]
 
 repos:
   - repo: builtin
     hooks:
       - id: trailing-whitespace
+        groups: [base]
         stage_fixed: true
       - id: end-of-file-fixer
+        groups: [base]
         stage_fixed: true
       - id: check-yaml
+        groups: [yaml]
       - id: check-json
+        groups: [json]
       - id: check-xml
         types: [text]
         files: '\.(svg|xml)$'
       - id: check-added-large-files
         args: [--maxkb=500, --enforce-all]
       - id: check-merge-conflict
+        groups: [base]
       - id: detect-private-key
+        groups: [base]
       - id: no-commit-to-branch
         args: [--branch, main]
         stages: [pre-commit]
@@ -35,3 +43,60 @@ repos:
         pass_filenames: false
         stages: [pre-commit]
         files: '^(plugin/|scripts/|tests/|\.pre-commit-config\.yaml$|package(-lock)?\.json$|tsconfig\.json$)'
+
+      # Format staged edits. The manual CI stage runs the read-only checks.
+      - id: prettier-yaml
+        name: Format YAML with Prettier
+        entry: prettier
+        args:
+          [
+            --write,
+            --parser,
+            yaml,
+            --print-width,
+            "80",
+            --no-config,
+            --no-editorconfig,
+          ]
+        language: node
+        additional_dependencies: [prettier@3.10.3]
+        types: [file, yaml]
+        groups: [yaml]
+        stages: [pre-commit]
+        stage_fixed: true
+
+  - repo: https://github.com/adrienverge/yamllint
+    rev: cba56bcde1fdd01c1deb3f945e69764c291a6530 # v1.38.0
+    hooks:
+      - id: yamllint
+        args: [--strict, --config-file, .yamllint.yaml]
+        groups: [yaml]
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # v8.30.1
+    hooks:
+      - id: gitleaks
+        groups: [base]
+
+  - repo: https://github.com/biomejs/pre-commit
+    rev: 99de4085d81af3a663961cefebca004b631fcb10 # v2.6.12
+    hooks:
+      - id: biome-format
+        args: [--indent-style=space, --line-width=120]
+        types_or: [javascript, jsx, ts, tsx]
+        files: '\.([cm]?[jt]s|[jt]sx)$'
+        groups: [javascript]
+        stages: [pre-commit]
+        stage_fixed: true
+      - id: biome-ci
+        entry: biome lint --error-on-warnings
+        types_or: [javascript, jsx, ts, tsx]
+        files: '\.([cm]?[jt]s|[jt]sx)$'
+        groups: [javascript]
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca # v1.7.12
+    hooks:
+      - id: actionlint
+        entry: bash -ec 'shellcheck --version && exec actionlint "$@"' --
+        groups: [github-actions]
